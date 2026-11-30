@@ -15,7 +15,17 @@ build: ## 로컬 바이너리 빌드
 run: build ## 빌드 후 실행
 	./$(BIN)
 
+# 커밋 게이트 (docs/82-execution-loop.md 2절): check 를 시작할 때의 작업 트리. 해석 단계에서 재므로 어느 단계보다
+# 먼저이고(-j 여도) 실행마다 따로다. make -i 는 실패한 단계를 넘기므로 재지 않는다 — 그러면 도장이 찍히지 않는다.
+ifneq ($(filter check,$(MAKECMDGOALS)),)
+ifeq ($(findstring i,$(firstword -$(MAKEFLAGS))),)
+CHECK_TREE := $(shell sh scripts/commit-gate.sh begin)
+endif
+endif
+
 check: build vet fmt sqlc-check test docs selftest ## 품질 게이트 — 완료 선언 전 필수 (NFR-404)
+	@# 이 줄은 앞 단계가 모두 통과해야만 돈다 — 커밋 게이트의 도장이다.
+	@sh scripts/commit-gate.sh stamp "$(CHECK_TREE)"
 	@echo "check ok  $(VERSION)"
 
 # sqlc 는 Go 의존성이 아니라 빌드 도구다 — go.mod 에 넣지 않고 버전을 여기 고정한다.
