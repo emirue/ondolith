@@ -279,6 +279,13 @@ inject_new ".ai/ 에 표에 없는 파일" .ai/NOTES.md \
 inject "D90 .ai/ 표에 파일이 없는 행" docs/90-conventions.md \
 	'perl -pi -e "s/^(\| \`PATTERNS.md\` \|.*)$/\$1\n| \`GHOST.md\` | 없는 파일 |/" docs/90-conventions.md' \
 	'파일이 없는 docs/90-conventions.md 1절 .ai/ 표 행: GHOST.md'
+# MISTAKES 의 항목과 맨 위 색인 표 — 「항목을 더하면 표에도」 를 글로만 적으면 갈라진다 (M3).
+inject "MISTAKES 항목이 색인 표에 없음" .ai/MISTAKES.md \
+	'printf "\n## M99. 시험용 항목\n\n본문.\n" >> .ai/MISTAKES.md' \
+	'맨 위 색인 표에 없는 실수 항목: M99'
+inject "MISTAKES 색인 표가 읽히지 않음" .ai/MISTAKES.md \
+	'perl -pi -e "s/^## 이런 변경이면 다시 볼 항목/## 색인/" .ai/MISTAKES.md' \
+	'색인 표를 읽지 못했다'
 # **외부 스킬 사본은 문서 규칙 대상이 아니다** (.claude/skills/, checkdocs 의 md_files·id_files).
 ignored "외부 스킬 사본(.claude/skills/)은 문서 규칙 대상이 아니다" .claude/skills/karpathy-diff/SKILL.md \
 	'printf "\n(D3.1 참조, 대장에 없는 GAP-97, [깨진](없는파일.md))\n" >> .claude/skills/karpathy-diff/SKILL.md'
