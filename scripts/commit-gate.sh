@@ -89,10 +89,15 @@ pre-commit | pre-merge-commit) # 병합 커밋은 pre-commit 을 부르지 않�
 	fi
 	why=$(mismatch "$now")
 	[ -n "$why" ] || exit 0
-	cat >&2 <<EOF
-커밋 게이트: $why. make check 를 돌려 통과한 뒤 커밋한다 (docs/82-execution-loop.md 2절).
-검증하지 않고 커밋해야 하면 --no-verify 를 붙이고 이유를 커밋 메시지에 적는다 — 그래도 기록은 남는다.
+	echo "커밋 게이트: $why. make check 를 돌려 통과한 뒤 커밋한다 (docs/82-execution-loop.md 2절)." >&2
+	if [ "$1" = pre-merge-commit ]; then
+		cat >&2 <<EOF
+병합은 멈춘 채(MERGE_HEAD) 남는다 — make check 뒤 git commit 으로 끝낸다. 검증하지 않고 끝내야 하면
+git commit --no-verify 로 끝내고 이유를 메시지에 적는다(기록된다). git merge --no-verify 는 기록도 남지 않는다.
 EOF
+	else
+		echo "검증하지 않고 커밋해야 하면 --no-verify 를 붙이고 이유를 커밋 메시지에 적는다 — 그래도 기록은 남는다." >&2
+	fi
 	exit 1
 	;;
 post-commit)

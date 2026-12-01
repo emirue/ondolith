@@ -1230,7 +1230,22 @@ if [ "$code" -ne 0 ] && grep -q '통과한 기록이 없다' "$TMP/gate.err" && 
 else
 	err "게이트가 병합 커밋을 막지 않았다 (exit $code, $(cat "$TMP/gate.err"))"
 fi
-git -C "$GR" merge --abort 2>/dev/null
+# 병합의 안내문은 따로다 — `git merge --no-verify` 는 pre-merge-commit 을 건너뛰고 post-commit 도 안 불러 기록이 없다.
+if grep -q 'git merge --no-verify 는 기록도 남지 않는다' "$TMP/gate.err" && ! grep -q '그래도 기록은 남는다' "$TMP/gate.err"; then
+	ok "게이트가 병합의 우회 길을 바로 알렸다"
+else
+	err "병합이 막힌 안내문이 틀렸다 ($(cat "$TMP/gate.err"))"
+fi
+# 안내대로 하면 끝난다: 멈춘 병합을 두고 make check(도장) 뒤 git commit.
+gate_stamp
+n=$(gate_lines)
+code=$(gate_commit 1 --no-edit)
+if [ "$code" -eq 0 ] && git -C "$GR" rev-parse -q --verify 'HEAD^2' >/dev/null && [ "$(gate_lines)" -eq "$n" ]; then
+	ok "게이트가 통과시켰다: 멈춘 병합을 make check 뒤 git commit 으로 끝냄"
+else
+	err "멈춘 병합을 끝내지 못했다 (exit $code, $(cat "$TMP/gate.err"))"
+	git -C "$GR" merge --abort 2>/dev/null
+fi
 
 # worktree 의 커밋도 본 저장소의 로그에 남는다 — worktree 의 git 폴더는 `worktree remove` 로 사라진다.
 n=$(gate_lines)
@@ -1256,6 +1271,38 @@ if [ "$code" -eq 0 ] && [ "$(gate_lines)" -eq "$n" ]; then
 else
 	err "경로 커밋이 막혔거나 기록됐다 (exit $code, $(cat "$TMP/gate.err"))"
 fi
+
+# 지문은 이 체크아웃의 index 에서 출발한다 — 빈 index 에서 시작하면 강제로 더한 무시 파일이 빠져, 도장 뒤에
+# 고쳐도 통과한다.
+gate_stamp
+echo z >>"$GR/b.ign"
+gate_refuses '도장 뒤 고친 강제로 더한 무시 파일' '통과한 뒤 파일이 바뀌었다' -am x
+(cd "$GR" && git checkout -q -- b.ign)
+
+# worktree 의 index 도 그 worktree 의 것이다.
+(cd "$GR" && git worktree add -q "$TMP/gate-wt3" -b wt3 && cd "$TMP/gate-wt3" && echo y >w.ign && git add -f w.ign &&
+	sh "$GATE" stamp "$(sh "$GATE" begin)" && echo z >>w.ign) >/dev/null 2>&1
+before=$(git -C "$TMP/gate-wt3" rev-parse HEAD 2>/dev/null)
+code=$(cd "$TMP/gate-wt3" && CLAUDECODE=1 git commit -qam x >/dev/null 2>"$TMP/gate.err"; echo $?)
+if [ "$code" -ne 0 ] && grep -q '통과한 뒤 파일이 바뀌었다' "$TMP/gate.err" && [ "$(git -C "$TMP/gate-wt3" rev-parse HEAD)" = "$before" ]; then
+	ok "게이트가 막았다: worktree 에서 도장 뒤 고친 강제로 더한 무시 파일"
+else
+	err "게이트가 막지 않았다: worktree 의 강제로 더한 무시 파일 (exit $code, $(cat "$TMP/gate.err"))"
+fi
+git -C "$GR" worktree remove --force "$TMP/gate-wt3" 2>/dev/null
+
+# 도장은 worktree 마다 따로다 — 다른 worktree 의 make check 가 시작해도 본 체크아웃의 도장은 남는다.
+echo p >>"$GR/f"
+gate_stamp
+(cd "$GR" && git worktree add -q "$TMP/gate-wt2" -b wt2 && cd "$TMP/gate-wt2" && sh "$GATE" begin) >/dev/null 2>&1
+n=$(gate_lines)
+code=$(gate_commit 1 -am x)
+if [ -d "$TMP/gate-wt2" ] && [ "$code" -eq 0 ] && [ "$(gate_lines)" -eq "$n" ]; then
+	ok "게이트가 통과시켰다: 다른 worktree 의 begin 뒤 본 체크아웃 커밋"
+else
+	err "다른 worktree 의 begin 이 본 체크아웃 도장을 지웠다 (exit $code, $(cat "$TMP/gate.err"))"
+fi
+git -C "$GR" worktree remove --force "$TMP/gate-wt2" 2>/dev/null
 
 # Makefile 연결: check 는 해석할 때 잰 지문을 도장 단계에 넘기고, -i 면 빈 값을 넘긴다 — 스크립트만 시험하면
 # 이 배선이 끊겨도 초록이다 (M13).
