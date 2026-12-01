@@ -113,9 +113,7 @@ func TestDoneNotifiesAndRedirectsInsideTheAdminTree(t *testing.T) {
 		f.notified != [2]string{"/admin/site/workers?page=2", "저장했습니다."} {
 		t.Fatalf("Done → %d %q, 알림 %v", w.Code, w.Header().Get("Location"), f.notified)
 	}
-	// /admin/../logout 은 http.Redirect 가 정리해 /logout 으로 보낸다 — 같은 사이트지만 관리자 트리 밖이다.
-	for _, to := range []string{"https://evil.example/admin/", "//evil.example/admin/", "/login", "", "/admin",
-		"/admin/../logout", "/admin/site/%2e%2e/../logout", "/admin/./site", "/admin/site/x/.."} {
+	for _, to := range notInsideAdmin {
 		f := &fakeAdmin{}
 		w := httptest.NewRecorder()
 		Done(w, f.request("POST", "/admin/site/workers", url.Values{}), to, "x")
@@ -123,6 +121,52 @@ func TestDoneNotifiesAndRedirectsInsideTheAdminTree(t *testing.T) {
 			t.Errorf("Done(%q) → %d %q — 관리자 트리 밖으로 보내면 안 된다", to, w.Code, w.Header().Get("Location"))
 		}
 	}
+}
+
+// notInsideAdmin are targets Done must refuse. /admin/../logout 은 http.Redirect 가 정리해 /logout 으로 보낸다 —
+// 같은 사이트지만 관리자 트리 밖이다. `\` 는 브라우저가 `/` 로 읽고, `#` 뒤는 http.Redirect 가 경로로 정리한다. 끝 공백은
+// 지워져 `.. ` 가 `..` 이 된다.
+var notInsideAdmin = []string{"https://evil.example/admin/", "//evil.example/admin/", "/login", "", "/admin",
+	"/admin/../logout", "/admin/site/%2e%2e/../logout", "/admin/./site", "/admin/site/x/..",
+	`/admin/..\logout`, "/admin/x#/../../logout", "/admin/.. ", "/admin/%2e%2e "}
+
+// **어떤 to 를 넘겨도, Done 이 보낸 Location 을 브라우저가 따라간 곳은 관리자 트리 안이다** (D19 C11). 위 표는
+// 손으로 찾은 주소이고, 이것은 그 밖의 주소를 찾는다. 평소 `go test` 는 시드만 돌린다. 더 찾으려면:
+//
+//	go test ./site -run '^$' -fuzz FuzzDoneLandsInsideTheAdminTree -fuzztime 60s -parallel 1
+//
+// 브라우저는 Location 을 WHATWG URL 규칙으로 읽는다. 여기 걸리는 것만 흉내 낸다 — 앞뒤 제어문자·공백과 탭·줄바꿈은
+// 지우고, http 주소의 `\` 는 `/` 로, `%2e` 는 `.` 로 보고 `.`·`..` 마디를 푼다. Go 의 net/url 은 이것을 하지 않는다.
+// 흉내 내지 않은 변환은 이 시험이 못 잡는다.
+func FuzzDoneLandsInsideTheAdminTree(f *testing.F) {
+	f.Add("/admin/site/workers?page=2")
+	for _, to := range notInsideAdmin {
+		f.Add(to)
+	}
+	base, _ := url.Parse("https://site.example/admin/site/workers")
+	browser := strings.NewReplacer("\t", "", "\n", "", "\r", "", `\`, "/", "%2e", ".", "%2E", ".")
+	f.Fuzz(func(t *testing.T, to string) {
+		fa := &fakeAdmin{}
+		w := httptest.NewRecorder()
+		Done(w, fa.request("POST", "/admin/site/workers", url.Values{}), to, "x")
+		loc := w.Header().Get("Location")
+		if w.Code != http.StatusSeeOther {
+			if w.Code != 500 || loc != "" || fa.notified != [2]string{} {
+				t.Fatalf("Done(%q) → %d %q, 알림 %v — 거절은 500, 보내지도 알리지도 않는다", to, w.Code, loc, fa.notified)
+			}
+			return
+		}
+		// 서버는 헤더 값 끝의 공백을 깎고, 브라우저는 앞뒤의 제어문자·공백을 지운 뒤 읽는다.
+		trimmed := strings.TrimFunc(loc, func(c rune) bool { return c <= 0x20 })
+		ref, err := url.Parse(browser.Replace(trimmed))
+		if err != nil {
+			t.Fatalf("Done(%q) → Location %q 를 읽지 못했다: %v", to, loc, err)
+		}
+		got := base.ResolveReference(ref)
+		if got.Scheme != base.Scheme || got.Host != base.Host || !strings.HasPrefix(got.Path, "/admin/") {
+			t.Fatalf("Done(%q) → Location %q → 브라우저는 %s 로 간다 — 관리자 트리 밖이다", to, loc, got)
+		}
+	})
 }
 
 // **재확인: 창이 열려 있으면 비밀번호를 묻지 않고, 닫혀 있으면 폼의 password 를 코어에 확인시킨다** (D15 5.3-1).

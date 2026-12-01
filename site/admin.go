@@ -61,7 +61,8 @@ func RenderAdmin(w http.ResponseWriter, r *http.Request, status int, title strin
 }
 
 // Done ends an admin POST that worked: the notice shows once on the screen at to, then 303 (D19 C11).
-// to 는 관리자 트리 안의 주소다(`/admin/…`). 밖이면 보내지 않고 500 이다 — 폼 값을 그대로 넘긴 열린 리다이렉트를 막는다.
+// to 는 관리자 트리 안의 주소다(`/admin/…`, 조각 `#…` 없이). 밖이면 보내지 않고 500 이다 — 폼 값을 그대로 넘긴 열린
+// 리다이렉트를 막는다.
 func Done(w http.ResponseWriter, r *http.Request, to, notice string) {
 	a, ok := siteext.AdminFrom(r.Context())
 	if !ok || !insideAdmin(to) {
@@ -75,9 +76,12 @@ func Done(w http.ResponseWriter, r *http.Request, to, notice string) {
 
 // insideAdmin reports whether to stays in the admin tree. `.`·`..` 마디는 받지 않는다 — http.Redirect 와 브라우저가
 // 정리하면 `/admin/../logout` 은 `/logout` 이다. 마디는 디코딩한 경로로 본다(`%2e%2e` 도 브라우저에게는 `..` 다).
+// `\`·`#` 도 받지 않는다 — 브라우저는 `\` 를 `/` 로 읽고(auth.SafeNext 와 같다), http.Redirect 는 `?` 앞을 통째로
+// 정리해 `/admin/x#/../../logout` 을 `/logout` 으로 보낸다. 끝 공백도 받지 않는다 — 서버와 브라우저가 지워 `/admin/.. ` 가 `/admin/..` 이 된다.
 func insideAdmin(to string) bool {
 	u, err := url.Parse(to)
-	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(to, "/admin/") {
+	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(to, "/admin/") ||
+		strings.ContainsAny(to, `\#`) || strings.HasSuffix(to, " ") {
 		return false
 	}
 	for _, seg := range strings.Split(u.Path, "/") {

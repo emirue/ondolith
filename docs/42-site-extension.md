@@ -91,7 +91,7 @@ func main() {
 | `NormalizePhone(s) (string, bool)` | `Lookup` 이 받는 모양(숫자만, `01…`)으로 바꾼다. 사이트가 인부 번호를 저장할 때 이것을 거쳐야 찾는다 |
 | `From(r) Context` | 처리기 안에서: `DB`(`*sql.DB` — database/sql. pgx 의 주 판이 공개 약속에 들어가지 않게), `App`(부른 앱 키의 이름), `Subject`(`site.Person` 일 때 로그인한 대상), `Actor`(관리자 화면일 때 관리자 id·이름), `Log`(`*slog.Logger`) |
 | `RenderAdmin(w, r, status, title, t *template.Template, data any)` | `t` 의 `content` 블록을 `data` 로 실행해 코어 관리자 틀(머리글·사이드바·알림·`admin.js`) 안에 그린다. `status` 는 그대로 나간다 — 폼을 다시 그리면 422, 재확인 실패는 403. 오류 문장은 사이트 템플릿이 그린다(코어의 모양 `adm-toast adm-toast--error`). 사이트 템플릿은 코어 템플릿 묶음 밖에서 실행되므로 이름이 부딪히지 않고 사이트의 함수맵을 그대로 쓴다 |
-| `Done(w, r, to, notice)` | 성공한 관리자 POST 의 끝. 알림을 싣고 303 ([D19](19-screen-io.md) C11). `to` 는 `/admin/` 로 시작해야 한다 — 아니면 보내지 않고 500(열린 리다이렉트 방지) |
+| `Done(w, r, to, notice)` | 성공한 관리자 POST 의 끝. 알림을 싣고 303 ([D19](19-screen-io.md) C11). `to` 는 `/admin/` 로 시작하고 `.`·`..` 마디, `\`·`#`, 끝 공백이 없어야 한다(브라우저는 `\` 를 `/` 로 읽고 끝 공백을 지우며, `http.Redirect` 는 `#` 뒤까지 경로로 정리한다) — 아니면 보내지 않고 500(열린 리다이렉트 방지) |
 | `Reauth(r) bool` | 비밀번호 재확인을 통과했는지 — 15분 창이 열려 있거나, 이 폼의 `password` 가 맞으면 참이고 창을 연다(계정당 분당 5회). 돈·자격증명·되돌릴 수 없는 삭제를 하는 POST 가 처음에 부른다 ([D15](15-access-control.md) 5.3-1). 창만 보고 거짓을 주면 15분 지난 관리자는 그 동작을 영원히 못 한다 |
 | `ReauthField(r) template.HTML` | 코어의 비밀번호 칸. 창이 열려 있으면 빈 값이다. 템플릿 데이터에 실어 폼 안에 그린다 |
 | `OpLog(r, action, target, summary)` | 작업 로그(A-601 화면)에 한 줄. `action` 은 `site.이름`, 대상 종류는 `site`. 기록 실패는 요청을 망치지 않고 오류 로그로 남는다 |
