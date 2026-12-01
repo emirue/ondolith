@@ -1,0 +1,3 @@
+#!/bin/sh
+# 커밋 게이트 (docs/82-execution-loop.md 2절). 켜기: git config core.hooksPath .githooks
+exec sh "$(dirname "$0")/../scripts/commit-gate.sh" post-commit

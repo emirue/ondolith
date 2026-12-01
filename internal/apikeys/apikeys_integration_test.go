@@ -70,7 +70,12 @@ func TestIssuedKeyIsFoundOnlyByItsRawValue(t *testing.T) {
 	if err != nil || !ok || got.ID != k.ID || got.Name != "flutter-android" {
 		t.Fatalf("Lookup(원문) = %+v, %v, %v", got, ok, err)
 	}
-	for _, wrong := range []string{"", raw + "x", raw[:len(raw)-1] + "A", "Bearer " + raw, strings.TrimPrefix(raw, Prefix)} {
+	// 끝 글자만 다른 키 — 원문이 이미 A 로 끝나면(1/16) 「다른 키」가 원문 그대로라 B 로 바꾼다.
+	last := "A"
+	if strings.HasSuffix(raw, last) {
+		last = "B"
+	}
+	for _, wrong := range []string{"", raw + "x", raw[:len(raw)-1] + last, "Bearer " + raw, strings.TrimPrefix(raw, Prefix)} {
 		if _, ok, err := s.Lookup(ctx, wrong); ok || err != nil {
 			t.Errorf("Lookup(%q) = %v, %v — 찾으면 안 된다", wrong, ok, err)
 		}

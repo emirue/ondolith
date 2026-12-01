@@ -1890,6 +1890,23 @@ done
 [ -z "$(comm -3 "$T"/cd_ai_have "$T"/cd_ai_doc)" ] && done_ ".ai/ 파일 $(wc -l <"$T"/cd_ai_have | tr -d ' ')개가 $CONV 1절 표와 같다"
 rm -f "$T"/cd_ai_have "$T"/cd_ai_doc
 
+# --- 34. MISTAKES 의 항목이 전부 맨 위 색인 표에 있다 --------------------------
+#
+# 색인은 diff 를 보고 다시 볼 항목을 고르는 곳이다 (.ai/ENGINEERING.md 6절). 항목을 더하고 표에
+# 안 넣으면 그 실수는 아무도 다시 보지 않는다 — 문서에만 적은 규칙은 지켜지지 않는다 (M3).
+# 표가 없는 M 을 가리키는 쪽은 5번 검사가 잡는다.
+begin
+perl -ne 'if (/^## 이런 변경이면 다시 볼 항목/) { $in = 1; next }
+	if ($in) { last if /^## /; print "$_\n" for /\b(M\d+)\b/g }' "$MIS" | sort -u >"$T"/cd_mis_idx
+[ -s "$T"/cd_mis_idx ] || err "$MIS 에서 색인 표를 읽지 못했다 (검사가 헛돌았다)"
+comm -23 "$T"/cd_def_mis "$T"/cd_mis_idx >"$T"/cd_mis_miss
+while read -r id; do
+	err "$MIS 맨 위 색인 표에 없는 실수 항목: $id"
+done <"$T"/cd_mis_miss
+[ -s "$T"/cd_mis_idx ] && [ ! -s "$T"/cd_mis_miss ] &&
+	done_ "실수 항목 $(wc -l <"$T"/cd_def_mis | tr -d ' ')개가 전부 $MIS 색인 표에 있다"
+rm -f "$T"/cd_mis_idx "$T"/cd_mis_miss
+
 rm -f "$T"/cd_rm_want "$T"/cd_rm_have "$T"/cd_def_req "$T"/cd_def_req_u "$T"/cd_use_req "$T"/cd_def_dec \
 	"$T"/cd_use_dec "$T"/cd_def_mis "$T"/cd_use_mis "$T"/cd_stale \
 	"$T"/cd_def_scr "$T"/cd_def_scr_u "$T"/cd_use_scr "$T"/cd_scr_issues \

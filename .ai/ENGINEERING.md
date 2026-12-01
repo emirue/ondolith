@@ -68,7 +68,12 @@
 
 - **범위·이유 없는 삭제·과설계·검증 누락**은 `karpathy-diff` 스킬로 본다 (`.claude/skills/` — 저장소에 들어 있다)
 - **로직을 바꿨으면** `/pr-review-toolkit:review-pr code errors tests` — 조용히 삼킨 오류·근거 없는 대체 동작·
-  시험 공백을 본다
+  시험 공백을 본다. 검토를 부를 때는 무엇을 왜 보라는지 적는다
+- **이 변경에 걸리는 지난 실수**는 [MISTAKES](MISTAKES.md) 맨 위 표에서 골라 다시 본다
+- 지적은 **꼭 고칠 것 · 사소한 것 · 원래 있던 것**으로 나눈다. 원래 있던 것은 이 diff 에서 고치지 않고 말만 한다(3절)
+- **검사 장치를 고친 diff** — `scripts/*.sh`·`Makefile`·`.github/workflows/`·`.githooks/`·`.claude/`·이 파일·
+  `CLAUDE.md` — 는 고친 기준으로 자기를 검사하게 된다. `git show main:<경로>` 의 기준으로 검토하고,
+  약해진 검사는 그 자체를 지적한다
 - 이 저장소에서 더 보는 것:
   - 기존 파일을 고쳐 될 일에 새 파일을 만들었는가, 이미 있는 헬퍼·패턴과 겹치는가 — 만들기 전에 grep 한다
   - 의존성이 늘었는가 — [D21](../docs/21-tech-stack.md) 에 적었고 [DECISIONS](DECISIONS.md) 와 부딪히지 않는가

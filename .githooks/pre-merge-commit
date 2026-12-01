@@ -1,0 +1,4 @@
+#!/bin/sh
+# 커밋 게이트 (docs/82-execution-loop.md 2절). 켜기: git config core.hooksPath .githooks
+# 충돌 없는 병합은 pre-commit 을 부르지 않는다 — 같은 판정을 여기서 한다.
+exec sh "$(dirname "$0")/../scripts/commit-gate.sh" pre-merge-commit
