@@ -11,7 +11,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // 좁은 폭·태블릿·데스크톱. 좁은 쪽이 결함을 가장 많이 드러낸다.
-export const WIDTHS = [375, 768, 1280]
+// UI_WIDTHS=360,414,480 처럼 쉼표로 주면 그 폭만 잰다 — 미디어쿼리 경계(예: 479/480)의 양쪽을 볼 때 쓰고, 평소에는
+// 기본 셋이다. 숫자가 아닌 값은 조용히 기본으로 돌아가지 않고 멈춘다(헛도는 검사가 되지 않게).
+const fromEnv = process.env.UI_WIDTHS?.split(',').map((w) => Number(w.trim()))
+if (fromEnv && fromEnv.some((w) => !Number.isInteger(w) || w < 200 || w > 4000)) {
+  console.error(`UI_WIDTHS 를 읽지 못했다: ${process.env.UI_WIDTHS}`)
+  process.exit(1)
+}
+export const WIDTHS = fromEnv ?? [375, 768, 1280]
 
 // Playwright 가 받아 둔 브라우저를 찾는다. 이름과 배치가 버전마다 달라서
 // (`Chromium.app` 과 `Google Chrome for Testing.app`, arm64 와 x64) 후보를

@@ -223,6 +223,25 @@ const AUDIT = String.raw`(() => {
     }
   }
 
+  // 6-2) **날짜·시각 칸이 자기 값을 다 보여 주는가.** 이 칸은 안쪽 구조가 따로 있어 scrollWidth 로는
+  //      잘려도 0 이 나온다 — 같은 칸을 폭 제한 없이 복제해 자연 폭을 재고 실제 폭과 견준다. 글 입력 칸에는
+  //      걸지 않는다: 그쪽의 자연 폭은 size 기준이라 좁게 만든 칸(수량 등)이 모두 오탐이 되고, 긴 값은
+  //      스크롤하면 읽을 수 있다. 날짜 칸은 잘리면 읽을 방법이 없다 — 결제 목록의 기간이 375px 에서
+  //      「2026. 11. 3(」 으로 보였는데 위의 어느 규칙도 재지 않았다.
+  for (const el of document.querySelectorAll(
+    'input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week]')) {
+    if (!vis(el)) continue
+    const c = el.cloneNode(true)
+    c.removeAttribute('id')
+    c.removeAttribute('name')
+    c.style.cssText = 'width:auto;min-width:auto;max-width:none;flex:none;position:absolute;visibility:hidden;left:0;top:0'
+    el.parentElement.appendChild(c)
+    const need = c.getBoundingClientRect().width
+    c.remove()
+    const lack = need - el.getBoundingClientRect().width
+    if (lack > 1) out.push('날짜 칸이 값보다 ' + px(lack) + 'px 좁다: ' + name(el))
+  }
+
   // 7) **색 대비 (WCAG 2.1 AA).** 좌표가 아니라 색이라 눈으로만 재던 자리다
   //    — 라이트·다크 두 벌인데 어느 쪽도 수치로 확인된 적이 없었다.
   //
