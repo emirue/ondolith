@@ -167,11 +167,13 @@ var (
 {{with .Error}}<p class="adm-toast adm-toast--error" role="alert">{{.}}</p>{{end}}
 <div class="adm-card">
   <p>{{.Row.Worker}} · {{if eq .Row.Kind "in"}}출근{{else}}퇴근{{end}} · {{.Row.At.Format "2006-01-02 15:04"}} · {{.Row.App}}</p>
-  <form method="post" action="/admin/site/checkins/{{.Row.ID}}">
-    {{.ReauthField}}
-    <button class="adm-btn adm-btn--danger" onclick="return confirm('이 기록을 지울까요? 되돌릴 수 없습니다.')">기록 지우기</button>
-  </form>
-  <p><a href="/admin/site/checkins">목록으로</a></p>
+  <div class="adm-actions">
+    <form method="post" action="/admin/site/checkins/{{.Row.ID}}">
+      {{.ReauthField}}
+      <button class="adm-btn adm-btn--danger" onclick="return confirm('이 기록을 지울까요? 되돌릴 수 없습니다.')">기록 지우기</button>
+    </form>
+    <a class="adm-btn" href="/admin/site/checkins">목록으로</a>
+  </div>
 </div>{{end}}`))
 )
 
