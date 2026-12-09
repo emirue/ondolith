@@ -28,15 +28,33 @@ const orderNoRandomLen = 10
 // input for guest lookup (SC-3 3항). The date prefix is for humans reading a
 // list; the entropy is in the random tail.
 func NewOrderNo(now time.Time) string {
-	b := make([]byte, orderNoRandomLen)
-	rand.Read(b) // #nosec G104 -- crypto/rand.Read panics rather than failing
 	out := make([]byte, 0, 8+orderNoRandomLen+1)
 	out = now.UTC().AppendFormat(out, "20060102")
 	out = append(out, '-')
-	for _, v := range b {
-		out = append(out, orderNoAlphabet[int(v)%len(orderNoAlphabet)])
+	return string(append(out, orderNoTail(randomByte)...))
+}
+
+// orderNoTail draws the random tail from next. next is a parameter so a test can
+// feed chosen bytes; production passes randomByte.
+//
+// 바이트를 알파벳 길이로 나눈 나머지로 옮기면 256 % 25 = 6 이라 앞 여섯 글자가
+// 더 자주 나온다. 250 이상은 버리고 다시 뽑아 25글자가 같은 확률이 되게 한다.
+func orderNoTail(next func() byte) []byte {
+	const limit = 256 - 256%len(orderNoAlphabet)
+	tail := make([]byte, 0, orderNoRandomLen)
+	for len(tail) < orderNoRandomLen {
+		if v := int(next()); v < limit {
+			tail = append(tail, orderNoAlphabet[v%len(orderNoAlphabet)])
+		}
 	}
-	return string(out)
+	return tail
+}
+
+// randomByte is one byte of crypto/rand.
+func randomByte() byte {
+	var b [1]byte
+	rand.Read(b[:]) // #nosec G104 -- crypto/rand.Read panics rather than failing
+	return b[0]
 }
 
 // newRandomKey is 32 bytes of crypto/rand, URL-safe. 장바구니 키처럼 "추측되면

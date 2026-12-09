@@ -91,3 +91,57 @@ func TestSameDayNumbersStillDiffer(t *testing.T) {
 		t.Errorf("같은 날짜인데 접두사가 다르다: %s, %s", a, b)
 	}
 }
+
+// 바이트를 알파벳 길이로 나눈 나머지로 옮기면 256 % 25 = 6 이라 앞 여섯 글자가
+// 더 자주 나온다. 250 이상은 버려야 25글자가 같은 확률이다.
+func TestOrderNoTailSkipsBytesThatWouldBiasTheAlphabet(t *testing.T) {
+	in := []byte{250, 251, 252, 253, 254, 255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+	got := string(orderNoTail(feed(in)))
+	if want := orderNoAlphabet[:orderNoRandomLen]; got != want {
+		t.Errorf("250 이상은 건너뛰어야 한다: got %q, want %q", got, want)
+	}
+}
+
+// 경계: 249 는 마지막 글자가 되고 250 은 버려진다. 한 칸 어긋나면(249 를 버리거나
+// 250 을 받으면) 이 시험이 그 자리에서 값으로 실패한다.
+func TestOrderNoTailKeepsTheLastByteBelowTheLimit(t *testing.T) {
+	// 끝의 9 는 쓰이지 않는 여분이다 — 경계가 어긋나 한 글자가 더 필요해도 읽을 바이트가
+	// 남아 있어 panic 이 아니라 값 불일치로 실패한다.
+	in := []byte{249, 250, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+	got := string(orderNoTail(feed(in)))
+	want := orderNoAlphabet[len(orderNoAlphabet)-1:] + orderNoAlphabet[:9]
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+// 0~249 는 알파벳 25글자에 정확히 열 번씩 닿는다. 앞에 250~255 를 붙여도 개수가
+// 같아야 한다 — 그 여섯 바이트가 글자로 바뀌면 앞 여섯 글자가 열한 번이 된다.
+func TestOrderNoTailGivesEveryLetterTheSameCount(t *testing.T) {
+	in := []byte{250, 251, 252, 253, 254, 255}
+	for i := range 250 {
+		in = append(in, byte(i))
+	}
+	r := feed(in)
+	count := map[byte]int{}
+	for range 250 / orderNoRandomLen {
+		for _, c := range orderNoTail(r) {
+			count[c]++
+		}
+	}
+	for i := range len(orderNoAlphabet) {
+		if c := count[orderNoAlphabet[i]]; c != 10 {
+			t.Errorf("%c: %d번 나왔다, 10번이어야 한다", orderNoAlphabet[i], c)
+		}
+	}
+}
+
+// feed hands out in one byte at a time. Running dry is a bug in the test, and the
+// index panic says so.
+func feed(in []byte) func() byte {
+	return func() byte {
+		v := in[0]
+		in = in[1:]
+		return v
+	}
+}
