@@ -280,7 +280,7 @@ func (h *handler) provision(ctx context.Context, cfg *config.Config, f *form) er
 	return nil
 }
 
-// siteTypeOrDefault is the wizard's 사이트 종류: 칸이 없는 요청(옛 스크립트·자동화)은 예전처럼 cms 다.
+// siteTypeOrDefault is the wizard's 사이트 유형: 칸이 없는 요청(옛 스크립트·자동화)은 예전처럼 cms 다.
 // 모르는 값은 그대로 넘겨 validate 가 거부한다.
 func siteTypeOrDefault(v string) string {
 	if v = strings.TrimSpace(v); v != "" {
@@ -300,7 +300,7 @@ func (f *form) validate() error {
 	case f.SiteName == "":
 		return errors.New("사이트 이름을 입력하세요.")
 	case f.SiteType != "cms" && f.SiteType != "shop":
-		return errors.New("사이트 종류 값이 올바르지 않습니다.")
+		return errors.New("사이트 유형 값이 올바르지 않습니다.")
 	}
 
 	port, err := strconv.Atoi(f.DBPort)
