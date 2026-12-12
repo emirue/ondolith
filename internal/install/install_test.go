@@ -250,12 +250,12 @@ func TestRequestOriginFollowsTheInstallRequest(t *testing.T) {
 	}
 }
 
-// 사이트 유형는 cms 와 shop 뿐이다 — 모르는 값은 설정에 들어가기 전에 막는다 (FR-710).
+// 사이트 유형은 cms 와 shop 뿐이다 — 모르는 값은 설정에 들어가기 전에 막는다 (FR-710).
 func TestValidateRejectsUnknownSiteType(t *testing.T) {
 	f := validForm()
 	f.SiteType = "blog"
 	if err := f.validate(); err == nil {
-		t.Error("모르는 사이트 유형가 통과했다")
+		t.Error("모르는 사이트 유형이 통과했다")
 	}
 	f.SiteType = "shop"
 	if err := f.validate(); err != nil {
