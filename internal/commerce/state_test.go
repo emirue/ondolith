@@ -218,3 +218,22 @@ func TestEveryTransitionNamesAnActor(t *testing.T) {
 		}
 	}
 }
+
+// A-504 의 상태 필터는 주문이 흘러가는 순서로 나온다. 가나다순이면 「결제대기」 다음이 「결제실패」·
+// 「결제완료」·「구매확정」·「교환…」이라 운영자가 흐름을 따라 찾을 수 없었다. 순서를 손으로 적되,
+// 상태머신에 새 상태가 생기면(순서에서 빠지면) 이 시험이 깨진다 — 조용히 뒤로 밀리지 않는다.
+func TestAllStatusesFollowTheOrderWorkflow(t *testing.T) {
+	want := []Status{StatusPaymentPending, StatusDepositPending, StatusPaid, StatusPaymentFailed,
+		StatusPreparing, StatusShipping, StatusDelivered, StatusConfirmed, StatusCancelled, StatusRefunded,
+		StatusReturnOpen, StatusReturnPickedUp, StatusExchangeOpen, StatusExchangePicked,
+		StatusExchangeDiffDue, StatusExchangeShipped}
+	got := AllStatuses()
+	if len(got) != len(want) {
+		t.Fatalf("상태 %d개, want %d개 — 상태머신에 새 상태가 생겼으면 workflowOrder 에도 넣는다: %v", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("순서 = %v, want %v", got, want)
+		}
+	}
+}
