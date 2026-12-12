@@ -19,6 +19,7 @@ func validForm() *form {
 		DBName:     "ondolith",
 		DBSSLMode:  "disable",
 		SiteName:   "테스트 사이트",
+		SiteType:   "cms",
 		AdminEmail: "admin@example.com",
 		AdminPW:    "correct-horse-battery",
 		AdminPW2:   "correct-horse-battery",
@@ -246,5 +247,18 @@ func TestRequestOriginFollowsTheInstallRequest(t *testing.T) {
 		if got := requestOrigin(req); got != tc.want {
 			t.Errorf("host=%s proto=%q → %q, want %q", tc.host, tc.proto, got, tc.want)
 		}
+	}
+}
+
+// 사이트 종류는 cms 와 shop 뿐이다 — 모르는 값은 설정에 들어가기 전에 막는다 (FR-710).
+func TestValidateRejectsUnknownSiteType(t *testing.T) {
+	f := validForm()
+	f.SiteType = "blog"
+	if err := f.validate(); err == nil {
+		t.Error("모르는 사이트 종류가 통과했다")
+	}
+	f.SiteType = "shop"
+	if err := f.validate(); err != nil {
+		t.Errorf("shop 이 거부됐다: %v", err)
 	}
 }
