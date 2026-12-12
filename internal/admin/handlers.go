@@ -888,7 +888,7 @@ func (d *Deps) Dashboard(w http.ResponseWriter, r *http.Request) {
 	// 시작하므로(FR-214) SMTP 전에는 가입한 회원이 인증 메일을 받지 못하는데, 공개
 	// 화면은 그것을 말할 수 없다 (FR-207). 이 줄이 그 사실을 아는 자리다.
 	if mk, err := d.Content.Settings(r.Context(), "mail.smtp_host"); err == nil && mk["mail.smtp_host"] == "" {
-		data["MailWarning"] = "메일(SMTP)이 설정되지 않아 가입 인증·비밀번호 재설정 메일이 나가지 않습니다."
+		data["MailWarning"] = "메일(SMTP)이 설정되지 않아 가입 인증·비밀번호 재설정 메일이 나가지 않습니다. 설정하기 전에는 이메일 인증을 요구하지 않고, 비밀번호 재설정은 쓸 수 없습니다."
 	}
 	d.Render(w, r, "admin/dashboard.html", http.StatusOK, data)
 }

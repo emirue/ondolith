@@ -38,7 +38,12 @@ func TestUnverifiedAccountCannotWriteWhenRequired(t *testing.T) {
 		t.Fatal(err)
 	}
 	post := memberSession(t, srv, pool, "new@example.com")
+	// 인증은 메일이 나갈 수 있는 사이트에서만 강제한다 (FR-214) — SMTP 호스트가 있어야 켠 것이 효력을 갖는다.
 	if _, err := pool.Exec(ctx, `UPDATE settings SET value = '1' WHERE key = 'auth.email_verification_required'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO settings (key, value) VALUES ('mail.smtp_host', 'smtp.example.test')
+		 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`); err != nil {
 		t.Fatal(err)
 	}
 

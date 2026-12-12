@@ -334,8 +334,12 @@ func NewSite(ctx context.Context, cfg *config.Config, version, siteVersion strin
 	limiter := auth.NewLimiter()
 	limits := auth.DefaultLimits()
 
+	// mailReady 는 A-205 에 SMTP 호스트가 있는지다. 요청마다 읽는다 — 설정은 언제든 바뀐다.
+	mailReady := func() bool { return setting("mail.smtp_host")["mail.smtp_host"] != "" }
+	// FR-214: 인증은 **메일이 나갈 수 있을 때만** 강제한다. 설치 직후는 인증 「켬」·SMTP 비어 있음이라,
+	// 강제하면 가입한 고객이 인증 메일을 받을 수 없어 영영 로그인하지 못한다(새 쇼핑몰에서 아무도 주문 못 함).
 	verifyRequired := func() bool {
-		return setting("auth.email_verification_required")["auth.email_verification_required"] != ""
+		return setting("auth.email_verification_required")["auth.email_verification_required"] != "" && mailReady()
 	}
 	// A-201 의 「회원가입 받지 않음」 (FR-217). 테마의 가입 링크(site().SignupClosed)와 같은 키다.
 	signupClosed := func() bool { return setting("auth.signup_closed")["auth.signup_closed"] != "" }
@@ -405,7 +409,7 @@ func NewSite(ctx context.Context, cfg *config.Config, version, siteVersion strin
 	spam := spamGuard{keys: turnstileKeys, verify: turnstile.Verify, log: log}
 	acc := &accountDeps{loginDeps: *lg, mailer: mailer, baseURL: strings.TrimSuffix(cfg.SiteURL, "/"),
 		userFields: contentStore.UserFields, verifyRequired: verifyRequired, signupClosed: signupClosed, spam: spam,
-		mailReady: func() bool { return setting("mail.smtp_host")["mail.smtp_host"] != "" }}
+		mailReady: mailReady}
 	// 로그인·소셜 로그인의 미인증 판정은 가입 쪽이 안다(인증 설정·재발송) (FR-214).
 	lg.unverified = acc.refuseUnverified
 
