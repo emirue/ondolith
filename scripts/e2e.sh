@@ -176,13 +176,20 @@ JAR=$WORK/cookies-buyer
 want "T2.3 회원가입 — 접수 화면" 200 "$(code POST /signup \
 	--data-urlencode "email=buyer@example.com" --data-urlencode "display_name=구매자" \
 	--data-urlencode "password=e2e-buyer-passphrase")"
-# 새 설치는 이메일 인증이 켜져 있고(FR-214), 인증 전 계정은 로그인되지 않는다.
-want "T2.3 인증 전에는 로그인되지 않는다" 403 "$(code POST /login \
+# 새 설치는 이메일 인증이 켜져 있다(FR-214). 그러나 **메일(SMTP)이 없으면 강제하지 않는다** — 인증 메일을 받을
+# 수 없는 고객이 영영 로그인하지 못한다. 설치 직후(SMTP 없음)의 가입자는 바로 로그인된다.
+want "T2.3 메일이 없으면 인증 전에도 로그인된다" 303 "$(code POST /login \
+	--data-urlencode "email=buyer@example.com" --data-urlencode "password=e2e-buyer-passphrase")"
+want "T2.6 로그아웃(메일 없는 사이트)" 303 "$(code POST /logout)"
+# SMTP 호스트가 생기면 강제가 시작된다: 인증 전 계정은 로그인되지 않는다.
+sql "insert into settings (key, value) values ('mail.smtp_host', 'smtp.invalid') on conflict (key) do update set value = excluded.value" >/dev/null
+want "T2.3 메일이 있으면 인증 전에는 로그인되지 않는다" 403 "$(code POST /login \
 	--data-urlencode "email=buyer@example.com" --data-urlencode "password=e2e-buyer-passphrase")"
 # 메일의 인증 링크를 누른 것과 같다 — 메일은 이 시험 밖이다.
 sql "update users set email_verified_at = now() where email = 'buyer@example.com'" >/dev/null
 want "T2.3 인증한 뒤 로그인" 303 "$(code POST /login \
 	--data-urlencode "email=buyer@example.com" --data-urlencode "password=e2e-buyer-passphrase")"
+sql "delete from settings where key = 'mail.smtp_host'" >/dev/null
 want "T2.3 로그인 상태다" 200 "$(code GET /me)"
 want "T2.6 로그아웃" 303 "$(code POST /logout)"
 want "T2.6 로그아웃 뒤 /me 는 밀린다" 303 "$(code GET /me)"
