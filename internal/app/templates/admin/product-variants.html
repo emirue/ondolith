@@ -57,7 +57,7 @@
             <td class="adm-nw">
               <input type="hidden" name="variant_id" value="{{.ID}}">
               <input type="hidden" name="version_{{.ID}}" value="{{.Stock}}">
-              {{range $k, $v := .OptionValues}}{{$k}}: {{$v}} {{end}}
+              {{.Label}}
             </td>
             <td><input type="text" name="sku_{{.ID}}" maxlength="64" value="{{.SKU}}"></td>
             {{/* 상품 포장에 이미 인쇄된 바코드다 (FR-627). 칸에 포커스를 두고
