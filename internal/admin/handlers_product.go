@@ -443,8 +443,17 @@ func (d *Deps) renderVariants(w http.ResponseWriter, r *http.Request, code int, 
 	for _, o := range opts {
 		views = append(views, optView{Name: o.Name, Joined: strings.Join(o.Values, ", ")})
 	}
+	// 조합은 정의한 옵션 순서로 늘어놓고, 이름도 그 순서로 쓴다 — 값이 JSONB 라 그냥 두면 가나다순 이름에 행이 뒤섞인다.
+	type variantView struct {
+		commerce.Variant
+		Label string
+	}
+	rows := make([]variantView, 0, len(variants))
+	for _, v := range commerce.SortVariants(variants, opts) {
+		rows = append(rows, variantView{Variant: v, Label: commerce.LabelInDefinedOrder(v.OptionValues, opts)})
+	}
 	d.Render(w, r, "admin/product-variants.html", code,
-		map[string]any{"Product": p, "Variants": variants, "Options": views, "Error": msg})
+		map[string]any{"Product": p, "Variants": rows, "Options": views, "Error": msg})
 }
 
 // OptionsSave is A-503's option half: 그룹과 값을 받아 **조합을 만든다**.

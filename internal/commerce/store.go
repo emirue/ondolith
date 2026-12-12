@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/emirue/ondolith/internal/commerce/commerceq"
@@ -611,6 +612,52 @@ func InDefinedOrder(groups []OptionGroup, defined []Option) []OptionGroup {
 		out[i].Values = vals
 	}
 	return out
+}
+
+// SortVariants orders combinations the way the operator defined the options: by the first group's value
+// order, then the next group's (A-503). 조합의 값은 JSONB 라 저장 때 순서를 잃는다 — 조회 순서(가격 차액·id)로는
+// 같은 상품의 행이 뒤섞인다. 정의에 없는 값은 뒤로 가고, 받은 조각은 바꾸지 않는다.
+func SortVariants(vs []Variant, defined []Option) []Variant {
+	rank := func(o Option, v Variant) int {
+		if i := slices.Index(o.Values, v.OptionValues[o.Name]); i >= 0 {
+			return i
+		}
+		return len(o.Values)
+	}
+	out := slices.Clone(vs)
+	slices.SortStableFunc(out, func(a, b Variant) int {
+		for _, o := range defined {
+			if c := rank(o, a) - rank(o, b); c != 0 {
+				return c
+			}
+		}
+		return 0
+	})
+	return out
+}
+
+// LabelInDefinedOrder renders "색상: 검정 / 사이즈: M" with the groups in the operator's order. OptionLabel 은 주문
+// 스냅샷이라 가나다순으로 고정돼 있어, 화면용은 이것을 쓴다. 정의에 없는 그룹은 뒤에 사전순으로 남는다.
+func LabelInDefinedOrder(opts map[string]string, defined []Option) string {
+	var parts []string
+	seen := map[string]bool{}
+	for _, o := range defined {
+		if v, ok := opts[o.Name]; ok {
+			parts = append(parts, o.Name+": "+v)
+			seen[o.Name] = true
+		}
+	}
+	var rest []string
+	for k := range opts {
+		if !seen[k] {
+			rest = append(rest, k)
+		}
+	}
+	slices.Sort(rest)
+	for _, k := range rest {
+		parts = append(parts, k+": "+opts[k])
+	}
+	return strings.Join(parts, " / ")
 }
 
 // MatchVariant finds the combination matching every picked value.

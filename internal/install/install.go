@@ -94,6 +94,7 @@ type form struct {
 	DBName     string
 	DBSSLMode  string
 	SiteName   string
+	SiteType   string // "cms" 또는 "shop" (FR-710)
 	AdminEmail string
 	AdminName  string
 	AdminPW    string
@@ -124,6 +125,7 @@ func (h *handler) show(w http.ResponseWriter, r *http.Request) {
 		DBPort:    "5432",
 		DBName:    "ondolith",
 		DBSSLMode: "disable",
+		SiteType:  "cms",
 	})
 }
 
@@ -149,6 +151,7 @@ func (h *handler) submit(w http.ResponseWriter, r *http.Request) {
 		DBName:     strings.TrimSpace(r.PostFormValue("db_name")),
 		DBSSLMode:  strings.TrimSpace(r.PostFormValue("db_sslmode")),
 		SiteName:   strings.TrimSpace(r.PostFormValue("site_name")),
+		SiteType:   siteTypeOrDefault(r.PostFormValue("site_type")),
 		AdminEmail: strings.ToLower(strings.TrimSpace(r.PostFormValue("admin_email"))),
 		AdminName:  strings.TrimSpace(r.PostFormValue("admin_name")),
 		AdminPW:    r.PostFormValue("admin_password"),
@@ -263,7 +266,7 @@ func (h *handler) provision(ctx context.Context, cfg *config.Config, f *form) er
 	// 계정이 존재한다」로 막혀 그 사이트는 인증 꺼짐으로 굳는다 (FR-214). 질의가
 	// 회원이 없는 DB 에만 넣으므로, 운영 중인 DB 에 재설치해도 설정은 그대로다.
 	q := installq.New(pool)
-	if err := q.SeedDefaultSettings(ctx); err != nil {
+	if err := q.SeedDefaultSettings(ctx, f.SiteType); err != nil {
 		return fmt.Errorf("기본 설정을 넣지 못했습니다: %w", err)
 	}
 	n, err := q.CreateFirstAdmin(ctx, installq.CreateFirstAdminParams{
@@ -277,6 +280,15 @@ func (h *handler) provision(ctx context.Context, cfg *config.Config, f *form) er
 	return nil
 }
 
+// siteTypeOrDefault is the wizard's 사이트 유형: 칸이 없는 요청(옛 스크립트·자동화)은 예전처럼 cms 다.
+// 모르는 값은 그대로 넘겨 validate 가 거부한다.
+func siteTypeOrDefault(v string) string {
+	if v = strings.TrimSpace(v); v != "" {
+		return v
+	}
+	return "cms"
+}
+
 func (f *form) validate() error {
 	switch {
 	case f.DBHost == "":
@@ -287,6 +299,8 @@ func (f *form) validate() error {
 		return errors.New("데이터베이스 이름을 입력하세요.")
 	case f.SiteName == "":
 		return errors.New("사이트 이름을 입력하세요.")
+	case f.SiteType != "cms" && f.SiteType != "shop":
+		return errors.New("사이트 유형 값이 올바르지 않습니다.")
 	}
 
 	port, err := strconv.Atoi(f.DBPort)

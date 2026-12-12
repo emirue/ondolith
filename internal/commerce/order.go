@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/emirue/ondolith/internal/commerce/commerceq"
@@ -511,17 +512,22 @@ var ErrShipmentExists = errors.New("commerce: 이미 최초 발송이 기록된 
 // 거르는 필터이고, 필터에 없는 상태를 고르는 것은 아무것도 못 찾는 일이지
 // 규칙 위반이 아니다.
 func AllStatuses() []Status {
-	out := make([]Status, 0, len(transitions))
+	out := slices.Clone(workflowOrder)
+	// 상태머신에 새 상태가 생겼는데 workflowOrder 에 없으면 뒤에 붙는다 — TestAllStatusesFollowTheOrderWorkflow 가 잡는다.
 	for s := range transitions {
-		out = append(out, s)
-	}
-	for i := 1; i < len(out); i++ {
-		for j := i; j > 0 && out[j] < out[j-1]; j-- {
-			out[j], out[j-1] = out[j-1], out[j]
+		if !slices.Contains(out, s) {
+			out = append(out, s)
 		}
 	}
 	return out
 }
+
+// workflowOrder is the order an order flows through: 결제 → 배송 → 확정, 그 뒤 취소·환불, 반품, 교환. 필터 목록이
+// 이 순서로 나온다 (가나다순이면 흐름을 따라 찾을 수 없다).
+var workflowOrder = []Status{StatusPaymentPending, StatusDepositPending, StatusPaid, StatusPaymentFailed,
+	StatusPreparing, StatusShipping, StatusDelivered, StatusConfirmed, StatusCancelled, StatusRefunded,
+	StatusReturnOpen, StatusReturnPickedUp, StatusExchangeOpen, StatusExchangePicked,
+	StatusExchangeDiffDue, StatusExchangeShipped}
 
 // AdminOrders is A-504's read. status "" means every order.
 //

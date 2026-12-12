@@ -88,6 +88,7 @@
 | `db_name` | text | ✔ | 최대 63자 | |
 | `db_sslmode` | select | ✔ | 허용 목록 `disable\|require\|verify-ca\|verify-full` | 자유 입력 금지 — DSN 문자열에 그대로 들어간다 |
 | `site_name` | text | ✔ | 1~100자 | |
+| `site_type` | select | | `cms`·`shop` 중 하나. **칸이 없으면 `cms`**(옛 스크립트·자동화). 모르는 값은 400 | `settings.site.type` (FR-710) |
 | `site_type` | select | ✔ | **`cms\|shop` 둘만.** 기본 `cms` | FR-710. 이 값이 커머스 라우트 등록 여부를 정한다 |
 | `admin_email` | text | ✔ | 형식·최대 254자 | 소문자화 후 저장. 이 계정이 유일한 superuser가 된다 |
 | `admin_password` | password | ✔ | **10자 이상** (NFR-208), 최대 72바이트 | bcrypt 해시로만 저장 (FR-104) |

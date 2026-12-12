@@ -14,6 +14,7 @@
           <option value="">아니오</option>
           <option value="1"{{if index .Settings "auth.email_verification_required"}} selected{{end}}>예</option>
         </select>
+        <span class="adm-hint">메일(SMTP)을 설정하기 전에는 「예」여도 요구하지 않습니다 — 인증 메일을 받을 수 없어 가입한 고객이 로그인하지 못하기 때문입니다.</span>
       </label>
       <label class="adm-field">
         <span>회원가입</span>
@@ -142,8 +143,8 @@
     <label class="adm-field">
       <span>사이트 유형</span>
       <select name="site.type">
-        <option value="cms"{{if eq (index .Settings "site.type") "cms"}} selected{{end}}>cms — 콘텐츠</option>
-        <option value="shop"{{if eq (index .Settings "site.type") "shop"}} selected{{end}}>shop — 커머스</option>
+        <option value="cms"{{if eq (index .Settings "site.type") "cms"}} selected{{end}}>일반 사이트 (cms)</option>
+        <option value="shop"{{if eq (index .Settings "site.type") "shop"}} selected{{end}}>쇼핑몰 (shop)</option>
       </select>
       <span class="adm-hint">바꾸면 상품·주문 화면이 바로 나타나거나 사라집니다. shop → cms 는 완결되지 않은 주문이 없을 때만 됩니다.</span>
     </label>

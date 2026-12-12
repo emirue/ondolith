@@ -450,10 +450,17 @@ func TestAdminTermsTakeAReadableKindAndShowTheBody(t *testing.T) {
 func TestVariantRowsCarryTheStopSellingBox(t *testing.T) {
 	out := renderAdmin(t, "admin/product-variants.html", map[string]any{
 		"Product": &commerce.Product{ID: "p1", Name: "베개 커버"},
-		"Variants": []commerce.Variant{
-			{ID: "v1", OptionValues: map[string]string{"크기": "소"}, Visible: true},
-			{ID: "v2", OptionValues: map[string]string{"크기": "대"}, Visible: false}},
+		// 관리자 핸들러가 넘기는 모양: 조합 + 정의 순서로 쓴 이름(Label).
+		"Variants": []struct {
+			commerce.Variant
+			Label string
+		}{
+			{Variant: commerce.Variant{ID: "v1", Visible: true}, Label: "크기: 소"},
+			{Variant: commerce.Variant{ID: "v2", Visible: false}, Label: "크기: 대"}},
 		"Options": nil, "Error": ""})
+	if !strings.Contains(out, "크기: 소") || !strings.Contains(out, "크기: 대") {
+		t.Error("조합 이름(정의 순서로 쓴 Label)이 표에 없다")
+	}
 	if !strings.Contains(out, `name="hidden_v2" value="1" checked`) {
 		t.Error("멈춘 조합의 「판매 중지」가 체크돼 있지 않다")
 	}

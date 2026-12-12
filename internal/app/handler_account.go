@@ -173,7 +173,7 @@ func (d *accountDeps) signup(w http.ResponseWriter, r *http.Request) {
 // 두 경로에 똑같다.
 func (d *accountDeps) renderSignupAccepted(w http.ResponseWriter, r *http.Request, email string) {
 	d.render(w, r, "auth/signup-sent.html", http.StatusOK,
-		map[string]any{"Email": email, "NoVerify": !d.verifyRequired()})
+		map[string]any{"Email": email, "NoVerify": !d.verifyRequired(), "NoMail": !d.mailOK()})
 }
 
 func (d *accountDeps) sendVerification(ctx contextLike, userID, email string) {

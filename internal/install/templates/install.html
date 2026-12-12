@@ -111,6 +111,13 @@
     <legend>사이트</legend>
     <label for="site_name">사이트 이름</label>
     <input id="site_name" name="site_name" value="{{.SiteName}}" required>
+
+    <label for="site_type">사이트 유형</label>
+    <select id="site_type" name="site_type">
+      <option value="cms"{{if ne .SiteType "shop"}} selected{{end}}>일반 사이트 (페이지·게시판)</option>
+      <option value="shop"{{if eq .SiteType "shop"}} selected{{end}}>쇼핑몰 (상품·주문·결제)</option>
+    </select>
+    <p class="hint">나중에 관리자 화면의 「사이트 설정」에서 바꿀 수 있습니다.</p>
   </fieldset>
 
   <fieldset>
