@@ -73,18 +73,22 @@ var nav = []NavItem{
 	// 커머스 항목. Shop=true 라 site.type=cms 에서는 메뉴에도 트리에도 없다
 	// (FR-710) — 등록되지 않은 경로를 가리키는 메뉴는 404 링크이고, 그것은
 	// 권한이 없어 안 열리는 링크와 똑같이 보인다.
-	{Screen: "A-501", Title: "상품", Path: "/admin/products", Group: "커머스", Permission: "product.view", Order: 22, Shop: true},
-	{Screen: "A-509", Title: "카테고리", Path: "/admin/categories", Group: "커머스", Permission: "product.manage", Order: 24, Shop: true},
-	{Screen: "A-504", Title: "주문", Path: "/admin/orders", Group: "커머스", Permission: "order.view", Order: 26, Shop: true},
-	{Screen: "A-512", Title: "커머스 정책", Path: "/admin/commerce/policy", Group: "커머스", Permission: "settings.update", Order: 28, Shop: true},
-	{Screen: "A-207", Title: "약관", Path: "/admin/terms", Group: "커머스", Permission: "settings.update", Order: 30, Shop: true},
-	{Screen: "A-209", Title: "결제 설정", Path: "/admin/settings/payment", Group: "커머스", Permission: "settings.update", Order: 33, Shop: true},
-	{Screen: "A-508", Title: "결제 목록", Path: "/admin/reconcile", Group: "커머스", Permission: "payment.view", Order: 34, Shop: true},
-	{Screen: "A-603", Title: "웹훅 수신 이력", Path: "/admin/webhooks", Group: "커머스", Permission: "payment.view", Order: 36, Shop: true},
+	//
+	// 그룹은 일의 빈도로 가른다: 「쇼핑몰」은 매일 하는 일(주문·상품·재고·카테고리·결제 목록), 「쇼핑몰 설정」은
+	// 한 번 정하거나 문제가 생길 때 보는 것(정책·약관·결제 설정·웹훅 이력). 한 그룹에 아홉을 섞었을 때 주문을 처리하러
+	// 온 사람이 설정 사이에서 주문을 찾았다. 화면 ID·경로는 그대로다 — 숨김 설정(FR-720)과 고정 화면이 ID 에 물려 있다.
+	{Screen: "A-501", Title: "상품", Path: "/admin/products", Group: "쇼핑몰", Permission: "product.view", Order: 22, Shop: true},
+	{Screen: "A-509", Title: "카테고리", Path: "/admin/categories", Group: "쇼핑몰", Permission: "product.manage", Order: 24, Shop: true},
+	{Screen: "A-504", Title: "주문", Path: "/admin/orders", Group: "쇼핑몰", Permission: "order.view", Order: 21, Shop: true},
+	{Screen: "A-512", Title: "커머스 정책", Path: "/admin/commerce/policy", Group: "쇼핑몰 설정", Permission: "settings.update", Order: 26, Shop: true},
+	{Screen: "A-207", Title: "약관", Path: "/admin/terms", Group: "쇼핑몰 설정", Permission: "settings.update", Order: 27, Shop: true},
+	{Screen: "A-209", Title: "결제 설정", Path: "/admin/settings/payment", Group: "쇼핑몰 설정", Permission: "settings.update", Order: 28, Shop: true},
+	{Screen: "A-508", Title: "결제 목록", Path: "/admin/reconcile", Group: "쇼핑몰", Permission: "payment.view", Order: 25, Shop: true},
+	{Screen: "A-603", Title: "웹훅 수신 이력", Path: "/admin/webhooks", Group: "쇼핑몰 설정", Permission: "payment.view", Order: 29, Shop: true},
 	// 재고 항목은 「재고」 하나다 (A-517). 입고(A-514)·조사(A-515)는 그 목록의
 	// 행이 보내는 폼이라 메뉴가 없다 — 같은 조합을 다루는 일을 세 메뉴에 나누면
 	// 사용자가 「어디서 해야 하지」부터 고민한다 (D13).
-	{Screen: "A-517", Title: "재고", Path: "/admin/stock", Group: "커머스", Permission: "product.view", Order: 23, Shop: true},
+	{Screen: "A-517", Title: "재고", Path: "/admin/stock", Group: "쇼핑몰", Permission: "product.view", Order: 23, Shop: true},
 	{Screen: "A-602", Title: "시스템 정보", Path: "/admin/system", Group: "설정", Permission: "settings.view", Order: 90},
 }
 

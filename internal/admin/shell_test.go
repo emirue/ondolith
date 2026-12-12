@@ -2,6 +2,7 @@ package admin
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -333,5 +334,46 @@ func TestParseHiddenNav(t *testing.T) {
 	}
 	if len(ParseHiddenNav("")) != 0 {
 		t.Error("빈 값이 항목을 만들었다")
+	}
+}
+
+// 쇼핑몰 메뉴는 「매일 하는 일」과 「한 번 정하는 일」을 가른다.
+//
+// 한 그룹에 아홉 항목이 섞여 있어서, 주문을 처리하러 온 사람이 정책·약관·결제 설정 사이에서 주문을 찾았고
+// 처음 연 사람은 해야 할 설정이 사업자 정보(설정)와 결제 설정(커머스)에 흩어져 있었다. 가르는 기준은 빈도다:
+// 쇼핑몰(주문·상품·재고·카테고리·결제 목록) / 쇼핑몰 설정(정책·약관·결제 설정·웹훅 이력).
+func TestShopMenuSeparatesDailyWorkFromSetup(t *testing.T) {
+	groups := Nav(func(string) bool { return true }, true, nil)
+	titles := func(g NavGroup) string {
+		var out []string
+		for _, it := range g.Items {
+			out = append(out, it.Title)
+		}
+		return strings.Join(out, ",")
+	}
+	got := map[string]string{}
+	var order []string
+	for _, g := range groups {
+		got[g.Title] = titles(g)
+		order = append(order, g.Title)
+	}
+	if _, ok := got["커머스"]; ok {
+		t.Error("옛 「커머스」 그룹이 남아 있다")
+	}
+	if want := "주문,상품,재고,카테고리,결제 목록"; got["쇼핑몰"] != want {
+		t.Errorf("쇼핑몰 = %q, want %q", got["쇼핑몰"], want)
+	}
+	if want := "커머스 정책,약관,결제 설정,웹훅 수신 이력"; got["쇼핑몰 설정"] != want {
+		t.Errorf("쇼핑몰 설정 = %q, want %q", got["쇼핑몰 설정"], want)
+	}
+	// 두 그룹은 이웃이고, 매일 쓰는 쪽이 먼저다.
+	if i := slices.Index(order, "쇼핑몰"); i < 0 || i+1 >= len(order) || order[i+1] != "쇼핑몰 설정" {
+		t.Errorf("그룹 순서 = %v, want 쇼핑몰 바로 뒤에 쇼핑몰 설정", order)
+	}
+	// 일반 사이트에는 둘 다 없다.
+	for _, g := range Nav(func(string) bool { return true }, false, nil) {
+		if strings.HasPrefix(g.Title, "쇼핑몰") {
+			t.Errorf("일반 사이트에 %q 그룹이 나왔다", g.Title)
+		}
 	}
 }
